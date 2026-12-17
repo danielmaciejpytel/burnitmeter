@@ -35,20 +35,17 @@ Obrazy pokazują prawdziwy interfejs z przykładowymi danymi. Interfejs jest po 
 
 ## Szybki start
 
-Nie ma jeszcze gotowej paczki, więc program buduje się ze źródeł. Potrzebne są [Rust](https://rustup.rs) dla
-`x86_64-pc-windows-msvc`, narzędzia C++ z Visual Studio i Windows SDK.
+1. Pobierz `ai-informer-1.0.0-windows-x64.zip` z [Releases](https://github.com/danielmaciejpytel/ai-informer/releases/latest).
+2. Rozpakuj cały folder `AI Informer` w stałe miejsce, bo program trzyma dane obok siebie.
+3. Uruchom `AI Informer.exe`.
+4. Kliknij ikonę w zasobniku i wybierz **Połącz konto Claude**.
+5. Zaloguj się i zamknij okno. Dalej odczyt działa w tle.
 
-```powershell
-git clone https://github.com/danielmaciejpytel/ai-informer.git
-cd ai-informer
-cargo build --release
-```
+Windows umieszcza nowe ikony pod strzałką `^`; przeciągnij ikonę na pasek zadań, żeby była widoczna. Program nie ma
+podpisu cyfrowego, więc przy pierwszym uruchomieniu Windows może pokazać ostrzeżenie. Codex nie wymaga konfiguracji:
+aplikacja korzysta z zainstalowanego Codexa i jego logowania.
 
-1. Skopiuj `target\release\ai_informer.exe` do osobnego folderu i tam go uruchom.
-2. Kliknij ikonę w zasobniku i wybierz **Połącz konto Claude**.
-3. Zaloguj się i zamknij okno. Dalej odczyt działa w tle.
-
-Codex nie wymaga konfiguracji: aplikacja korzysta z zainstalowanego Codexa i jego logowania.
+Aby uruchamiał się z Windows, umieść skrót do `AI Informer.exe` w folderze, który otwiera `Win+R` → `shell:startup`.
 
 ## Funkcje
 
@@ -90,19 +87,24 @@ Odczyt Claude używa tego samego wewnętrznego adresu co strona użycia na claud
 
 ## Dla programistów
 
+Do budowania ze źródeł potrzebne są [Rust](https://rustup.rs) dla `x86_64-pc-windows-msvc`, narzędzia C++ z Visual Studio
+i Windows SDK. Wynik to `target\release\ai_informer.exe`.
+
 ```powershell
+git clone https://github.com/danielmaciejpytel/ai-informer.git
+cd ai-informer
 cargo test
-cargo build --release --features preview
+cargo build --release
 ```
 
-Wersja `preview` rysuje interfejs z przykładowymi danymi i zapisuje obrazy (`src\preview.rs`).
+`cargo build --release --features preview` tworzy wersję deweloperską, która rysuje interfejs z przykładowymi danymi i zapisuje obrazy (`src\preview.rs`).
 
 Interfejs to czyste Win32 przez `windows-sys`, bez biblioteki UI. W `src\webview.rs` jest kilka wywołań WebView2, których
 używa aplikacja. Potrzebny WebView2 Runtime jest częścią Windows 11.
 
 ## Licencja i autorzy bibliotek
 
-AI Informer jest dostępny na [licencji MIT](LICENSE). Korzysta z `windows-sys` i `serde_json` (MIT / Apache-2.0) oraz
-z modułu ładującego Microsoft WebView2 ([licencja](vendor/webview2/LICENSE.txt)).
+AI Informer jest dostępny na [licencji MIT](LICENSE). Licencje zawartych bibliotek są w
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 To niezależny projekt, niezwiązany z Anthropic ani OpenAI.
