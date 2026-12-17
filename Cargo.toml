@@ -1,6 +1,6 @@
 [package]
 name = "ai-informer"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "Windows tray app that shows the remaining Claude and Codex limits"
 license = "MIT"

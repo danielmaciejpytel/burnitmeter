@@ -10,7 +10,7 @@ A small Windows tray app that shows how much of your Claude and Codex plans is l
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-11-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Windows 11">
   <img src="https://img.shields.io/badge/Rust-Win32-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="Rust, Win32">
-  <img src="https://img.shields.io/badge/version-1.0.0-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/version-1.0.1-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Version 1.0.1">
   <img src="https://img.shields.io/badge/license-MIT-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="License MIT">
 </p>
 
@@ -35,7 +35,7 @@ The pictures show the real interface with sample data. The interface is in Polis
 
 ## Quick start
 
-1. Download `ai-informer-1.0.0-windows-x64.zip` from [Releases](https://github.com/danielmaciejpytel/ai-informer/releases/latest).
+1. Download `ai-informer-1.0.1-windows-x64.zip` from [Releases](https://github.com/danielmaciejpytel/ai-informer/releases/latest).
 2. Unpack the whole `AI Informer` folder to a permanent place, because the program keeps its data next to itself.
 3. Start `AI Informer.exe`.
 4. Click the tray icon and choose **Połącz konto Claude** (connect the Claude account).
