@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/media/icon.png" alt="AI Informer tray icon: an orange Claude bar and a green Codex bar" width="128">
+  <img src="docs/media/icon.png" alt="Burnitmeter tray icon: an orange Claude bar and a green Codex bar" width="128">
 </p>
 
-<h1 align="center">AI Informer</h1>
+<h1 align="center">Burnitmeter</h1>
 
 <p align="center"><b>Claude and Codex limits, next to the clock.</b><br>
 A small Windows tray app that shows how much of your Claude and Codex plans is left.</p>
@@ -10,7 +10,7 @@ A small Windows tray app that shows how much of your Claude and Codex plans is l
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-11-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Windows 11">
   <img src="https://img.shields.io/badge/Rust-Win32-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="Rust, Win32">
-  <img src="https://img.shields.io/badge/version-1.0.1-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Version 1.0.1">
+  <img src="https://img.shields.io/badge/version-1.1.0-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Version 1.1.0">
   <img src="https://img.shields.io/badge/license-MIT-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="License MIT">
 </p>
 
@@ -35,9 +35,9 @@ The pictures show the real interface with sample data. The interface is in Polis
 
 ## Quick start
 
-1. Download `ai-informer-1.0.1-windows-x64.zip` from [Releases](https://github.com/danielmaciejpytel/ai-informer/releases/latest).
-2. Unpack the whole `AI Informer` folder to a permanent place, because the program keeps its data next to itself.
-3. Start `AI Informer.exe`.
+1. Download `burnitmeter-1.1.0-windows-x64.zip` from [Releases](https://github.com/danielmaciejpytel/burnitmeter/releases/latest).
+2. Unpack the whole `Burnitmeter` folder to a permanent place, because the program keeps its data next to itself.
+3. Start `Burnitmeter.exe`.
 4. Click the tray icon and choose **Połącz konto Claude** (connect the Claude account).
 5. Sign in, then close the window. Readings continue in the background.
 
@@ -45,7 +45,7 @@ Windows places new icons under the `^` arrow; drag the icon to the taskbar to ke
 digitally signed, so Windows may show a warning at the first start. Codex needs no setup: the app uses the installed
 Codex and its sign-in.
 
-To start it with Windows, put a shortcut to `AI Informer.exe` in the folder that opens with `Win+R` → `shell:startup`.
+To start it with Windows, put a shortcut to `Burnitmeter.exe` in the folder that opens with `Win+R` → `shell:startup`.
 
 ## Features
 
@@ -61,14 +61,14 @@ To start it with Windows, put a shortcut to `AI Informer.exe` in the folder that
 | `--claude-status` | Claude Code status line command: stores the limits passed on standard input, prints nothing |
 | `--check` | one reading without the account page, saved to `data\check.json` |
 
-`AI_LIMITS_CODEX` can point to another `codex.exe`, and `CODEX_HOME` to another Codex folder.
+`BURNITMETER_CODEX` can point to another `codex.exe`, and `CODEX_HOME` to another Codex folder.
 
 ## Resource use
 
-AI Informer is a Rust rewrite of an earlier C# / WinForms app with the same look. Both were signed in to the same
+Burnitmeter is a Rust rewrite of an earlier C# / WinForms app with the same look. Both were signed in to the same
 account and read it every 15 seconds. Whole process trees, one computer:
 
-| | C# version | AI Informer |
+| | C# version | Burnitmeter |
 |---|---|---|
 | Private memory | 472 MB | 94 MB |
 | Processes | 7 | 5 |
@@ -88,11 +88,11 @@ The Claude reading uses the same internal address as the claude.ai usage page. I
 ## For developers
 
 Building from source needs [Rust](https://rustup.rs) for `x86_64-pc-windows-msvc`, the Visual Studio C++ tools and the
-Windows SDK. The result is `target\release\ai_informer.exe`.
+Windows SDK. The result is `target\release\burnitmeter.exe`.
 
 ```powershell
-git clone https://github.com/danielmaciejpytel/ai-informer.git
-cd ai-informer
+git clone https://github.com/danielmaciejpytel/burnitmeter.git
+cd burnitmeter
 cargo test
 cargo build --release
 ```
@@ -105,12 +105,12 @@ the app makes. The WebView2 Runtime it needs is part of Windows 11.
 
 ## Contributing
 
-Report bugs and ideas in [Issues](https://github.com/danielmaciejpytel/ai-informer/issues). Pull requests are welcome; GitHub runs
+Report bugs and ideas in [Issues](https://github.com/danielmaciejpytel/burnitmeter/issues). Pull requests are welcome; GitHub runs
 the tests and the release build for each one. Never attach the `data` folder, because it holds your Claude sign-in.
 
 ## License and credits
 
-AI Informer is available under the [MIT License](LICENSE). Licenses of the libraries it contains
+Burnitmeter is available under the [MIT License](LICENSE). Licenses of the libraries it contains
 are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 This is an independent project, not affiliated with Anthropic or OpenAI.

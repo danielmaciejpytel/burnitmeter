@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/media/icon.png" alt="Ikona AI Informer: pomarańczowy pasek Claude i zielony pasek Codexa" width="128">
+  <img src="docs/media/icon.png" alt="Ikona Burnitmeter: pomarańczowy pasek Claude i zielony pasek Codexa" width="128">
 </p>
 
-<h1 align="center">AI Informer</h1>
+<h1 align="center">Burnitmeter</h1>
 
 <p align="center"><b>Limity Claude i Codexa obok zegara.</b><br>
 Mała aplikacja zasobnika Windows, która pokazuje, ile zostało z planów Claude i Codex.</p>
@@ -10,7 +10,7 @@ Mała aplikacja zasobnika Windows, która pokazuje, ile zostało z planów Claud
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-11-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Windows 11">
   <img src="https://img.shields.io/badge/Rust-Win32-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="Rust, Win32">
-  <img src="https://img.shields.io/badge/wersja-1.0.1-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Wersja 1.0.1">
+  <img src="https://img.shields.io/badge/wersja-1.1.0-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Wersja 1.1.0">
   <img src="https://img.shields.io/badge/licencja-MIT-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="Licencja MIT">
 </p>
 
@@ -35,9 +35,9 @@ Obrazy pokazują prawdziwy interfejs z przykładowymi danymi. Interfejs jest po 
 
 ## Szybki start
 
-1. Pobierz `ai-informer-1.0.1-windows-x64.zip` z [Releases](https://github.com/danielmaciejpytel/ai-informer/releases/latest).
-2. Rozpakuj cały folder `AI Informer` w stałe miejsce, bo program trzyma dane obok siebie.
-3. Uruchom `AI Informer.exe`.
+1. Pobierz `burnitmeter-1.1.0-windows-x64.zip` z [Releases](https://github.com/danielmaciejpytel/burnitmeter/releases/latest).
+2. Rozpakuj cały folder `Burnitmeter` w stałe miejsce, bo program trzyma dane obok siebie.
+3. Uruchom `Burnitmeter.exe`.
 4. Kliknij ikonę w zasobniku i wybierz **Połącz konto Claude**.
 5. Zaloguj się i zamknij okno. Dalej odczyt działa w tle.
 
@@ -45,7 +45,7 @@ Windows umieszcza nowe ikony pod strzałką `^`; przeciągnij ikonę na pasek za
 podpisu cyfrowego, więc przy pierwszym uruchomieniu Windows może pokazać ostrzeżenie. Codex nie wymaga konfiguracji:
 aplikacja korzysta z zainstalowanego Codexa i jego logowania.
 
-Aby uruchamiał się z Windows, umieść skrót do `AI Informer.exe` w folderze, który otwiera `Win+R` → `shell:startup`.
+Aby uruchamiał się z Windows, umieść skrót do `Burnitmeter.exe` w folderze, który otwiera `Win+R` → `shell:startup`.
 
 ## Funkcje
 
@@ -61,14 +61,14 @@ Aby uruchamiał się z Windows, umieść skrót do `AI Informer.exe` w folderze,
 | `--claude-status` | polecenie paska stanu Claude Code: zapisuje limity podane na wejściu, nic nie wypisuje |
 | `--check` | jeden odczyt bez strony konta, zapisany do `data\check.json` |
 
-`AI_LIMITS_CODEX` może wskazać inny plik `codex.exe`, a `CODEX_HOME` inny folder Codexa.
+`BURNITMETER_CODEX` może wskazać inny plik `codex.exe`, a `CODEX_HOME` inny folder Codexa.
 
 ## Zużycie zasobów
 
-AI Informer to napisana od nowa w Rust wersja wcześniejszej aplikacji C# / WinForms o tym samym wyglądzie. Obie były
+Burnitmeter to napisana od nowa w Rust wersja wcześniejszej aplikacji C# / WinForms o tym samym wyglądzie. Obie były
 zalogowane na to samo konto i czytały je co 15 sekund. Całe drzewa procesów, jeden komputer:
 
-| | Wersja C# | AI Informer |
+| | Wersja C# | Burnitmeter |
 |---|---|---|
 | Pamięć prywatna | 472 MB | 94 MB |
 | Procesy | 7 | 5 |
@@ -88,11 +88,11 @@ Odczyt Claude używa tego samego wewnętrznego adresu co strona użycia na claud
 ## Dla programistów
 
 Do budowania ze źródeł potrzebne są [Rust](https://rustup.rs) dla `x86_64-pc-windows-msvc`, narzędzia C++ z Visual Studio
-i Windows SDK. Wynik to `target\release\ai_informer.exe`.
+i Windows SDK. Wynik to `target\release\burnitmeter.exe`.
 
 ```powershell
-git clone https://github.com/danielmaciejpytel/ai-informer.git
-cd ai-informer
+git clone https://github.com/danielmaciejpytel/burnitmeter.git
+cd burnitmeter
 cargo test
 cargo build --release
 ```
@@ -104,12 +104,12 @@ używa aplikacja. Potrzebny WebView2 Runtime jest częścią Windows 11.
 
 ## Współpraca
 
-Błędy i pomysły zgłaszaj w [Issues](https://github.com/danielmaciejpytel/ai-informer/issues). Pull requesty są mile widziane; GitHub
+Błędy i pomysły zgłaszaj w [Issues](https://github.com/danielmaciejpytel/burnitmeter/issues). Pull requesty są mile widziane; GitHub
 uruchamia dla każdego testy i budowanie wydania. Nigdy nie dołączaj folderu `data`, bo zawiera Twoje logowanie Claude.
 
 ## Licencja i autorzy bibliotek
 
-AI Informer jest dostępny na [licencji MIT](LICENSE). Licencje zawartych bibliotek są w
+Burnitmeter jest dostępny na [licencji MIT](LICENSE). Licencje zawartych bibliotek są w
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 To niezależny projekt, niezwiązany z Anthropic ani OpenAI.

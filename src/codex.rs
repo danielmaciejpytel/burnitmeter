@@ -115,7 +115,7 @@ fn read_live(executable: Option<&Path>) -> Result<Vec<Limit>, Failure> {
 fn exchange(input: &mut impl Write, output: &mut impl BufRead) -> Result<Vec<Limit>, Failure> {
     let mut send = |line: &str| input.write_all(line.as_bytes()).map_err(|_| Failure::Read("przerwane połączenie"));
     send(concat!(
-        r#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"ai_informer","title":"AI Informer","version":""#,
+        r#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"burnitmeter","title":"Burnitmeter","version":""#,
         env!("CARGO_PKG_VERSION"),
         "\"}}}\n"
     ))?;
@@ -168,7 +168,8 @@ fn windows(rate: &Value, live: bool) -> Vec<Limit> {
 
 fn find_executable() -> Option<PathBuf> {
     let file = |path: PathBuf| path.is_file().then_some(path);
-    std::env::var_os("AI_LIMITS_CODEX")
+    std::env::var_os("BURNITMETER_CODEX")
+        .or_else(|| std::env::var_os("AI_LIMITS_CODEX"))
         .map(PathBuf::from)
         .and_then(file)
         // The registered package is accessible even when listing WindowsApps is denied.

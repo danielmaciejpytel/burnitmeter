@@ -286,7 +286,7 @@ fn notify(action: NOTIFY_ICON_MESSAGE) {
 
 pub fn start(connect: bool) {
     unsafe {
-        let class = wide("AiInformerApp");
+        let class = wide("BurnitmeterApp");
         RegisterClassExW(&WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(procedure),
@@ -296,7 +296,7 @@ pub fn start(connect: bool) {
         });
         TASKBAR_CREATED.set(RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()));
         WINDOW.set(CreateWindowExW(
-            WS_EX_TOOLWINDOW, class.as_ptr(), wide("AI Informer").as_ptr(), WS_POPUP, 0, 0, 0, 0,
+            WS_EX_TOOLWINDOW, class.as_ptr(), wide("Burnitmeter").as_ptr(), WS_POPUP, 0, 0, 0, 0,
             std::ptr::null_mut(), std::ptr::null_mut(), instance(), std::ptr::null(),
         ));
         changed();

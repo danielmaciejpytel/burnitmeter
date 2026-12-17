@@ -97,7 +97,7 @@ pub fn show(anchor: POINT) {
 
 fn create(position: POINT) -> HWND {
     unsafe {
-        let class = wide("AiInformerHint");
+        let class = wide("BurnitmeterHint");
         RegisterClassExW(&WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(procedure),

@@ -1,15 +1,15 @@
 [package]
-name = "ai-informer"
-version = "1.0.1"
+name = "burnitmeter"
+version = "1.1.0"
 edition = "2021"
 description = "Windows tray app that shows the remaining Claude and Codex limits"
 license = "MIT"
-repository = "https://github.com/danielmaciejpytel/ai-informer"
+repository = "https://github.com/danielmaciejpytel/burnitmeter"
 publish = false
 build = "build.rs"
 
 [[bin]]
-name = "ai_informer"
+name = "burnitmeter"
 path = "src/main.rs"
 
 [features]

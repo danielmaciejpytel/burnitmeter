@@ -3,8 +3,8 @@
 version = 4
 
 [[package]]
-name = "ai-informer"
-version = "1.0.1"
+name = "burnitmeter"
+version = "1.1.0"
 dependencies = [
  "serde_json",
  "windows-sys",

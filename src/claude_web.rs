@@ -59,7 +59,7 @@ struct State {
 thread_local!(static STATE: RefCell<State> = const { RefCell::new(State {
     mode: Mode::Off, session: 0, environment: None, controller: None, view: None,
     window: std::ptr::null_mut(), pending: String::new(), starts: 0, full_page: false, paused: false,
-    latest: None, status: "Połącz konto Claude w menu AI Informer.",
+    latest: None, status: "Połącz konto Claude w menu Burnitmeter.",
 }) });
 
 fn with<R>(action: impl FnOnce(&mut State) -> R) -> R {
@@ -134,7 +134,7 @@ pub fn close() {
 fn launch() {
     let (mode, session) = with(|state| (state.mode, state.session));
     if mode == Mode::Reader {
-        std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", setting("AI_INFORMER_ARGUMENTS", READER_ARGUMENTS));
+        std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", setting("BURNITMETER_ARGUMENTS", READER_ARGUMENTS));
     } else {
         std::env::remove_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS");
     }
@@ -228,7 +228,7 @@ fn ready(session: u32, controller: Controller) {
     } else {
         controller.set_visible(false);
         view.reduce_memory();
-        view.navigate(&setting("AI_INFORMER_PAGE", READER_PAGE));
+        view.navigate(&setting("BURNITMETER_PAGE", READER_PAGE));
     }
     with(|state| {
         state.starts = 0;
@@ -254,7 +254,7 @@ pub fn refresh() {
     }
     let request = format!("{:016x}", RandomState::new().hash_one(time::now()));
     with(|state| state.pending.clone_from(&request));
-    if !view.execute(&setting("AI_INFORMER_SCRIPT", SCRIPT).replace("__REQUEST__", &request)) {
+    if !view.execute(&setting("BURNITMETER_SCRIPT", SCRIPT).replace("__REQUEST__", &request)) {
         with(|state| state.pending.clear());
     }
 }
@@ -280,7 +280,7 @@ fn message(source: &str, json: &str) {
     } else {
         with(|state| {
             state.status = match status {
-                401 | 403 => "Zaloguj się przez menu AI Informer.",
+                401 | 403 => "Zaloguj się przez menu Burnitmeter.",
                 409 => "Wybierz konto Claude w oknie logowania.",
                 _ => "Claude chwilowo nie udostępnia limitu.",
             }
@@ -319,7 +319,7 @@ fn leave_full_page() {
         state.view.clone().filter(|_| switch)
     });
     if let Some(view) = view {
-        view.navigate(&setting("AI_INFORMER_PAGE", READER_PAGE));
+        view.navigate(&setting("BURNITMETER_PAGE", READER_PAGE));
     }
 }
 
@@ -353,7 +353,7 @@ fn show_window() {
     unsafe {
         let mut window = with(|state| state.window);
         if window.is_null() {
-            let class = wide("AiInformerSignIn");
+            let class = wide("BurnitmeterSignIn");
             let instance = tray::instance();
             RegisterClassExW(&WNDCLASSEXW {
                 cbSize: size_of::<WNDCLASSEXW>() as u32,
@@ -371,7 +371,7 @@ fn show_window() {
             });
             let scale = |value: i32| value * GetDpiForSystem() as i32 / 120;
             window = CreateWindowExW(
-                0, class.as_ptr(), wide("AI Informer — połącz konto Claude").as_ptr(), WS_OVERLAPPEDWINDOW,
+                0, class.as_ptr(), wide("Burnitmeter — połącz konto Claude").as_ptr(), WS_OVERLAPPEDWINDOW,
                 CW_USEDEFAULT, CW_USEDEFAULT, scale(950), scale(740),
                 std::ptr::null_mut(), std::ptr::null_mut(), instance, std::ptr::null(),
             );

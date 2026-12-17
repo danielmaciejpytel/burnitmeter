@@ -1,6 +1,6 @@
 # Third-party notices
 
-AI Informer contains the components below. Each text is the licence of that component.
+Burnitmeter contains the components below. Each text is the licence of that component.
 
 ## serde_json 1.0.157, serde_core 1.0.230, itoa 1.0.19 (MIT or Apache-2.0, used under MIT)
 

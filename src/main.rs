@@ -1,4 +1,4 @@
-//! AI Informer: remaining Claude and Codex limits in the Windows tray.
+//! Burnitmeter: remaining Claude and Codex limits in the Windows tray.
 #![windows_subsystem = "windows"]
 
 mod claude_files;
@@ -46,7 +46,7 @@ fn main() {
     }
     unsafe {
         // Held until the process ends; a second copy closes itself.
-        CreateMutexW(std::ptr::null(), 1, wide(r"Local\Daniel.AIInformer").as_ptr());
+        CreateMutexW(std::ptr::null(), 1, wide(r"Local\Daniel.Burnitmeter").as_ptr());
         if GetLastError() == ERROR_ALREADY_EXISTS && !cfg!(feature = "preview") {
             return;
         }

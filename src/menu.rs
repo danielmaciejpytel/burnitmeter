@@ -118,7 +118,7 @@ fn label(index: usize) -> String {
 
 fn create(owner: HWND, position: POINT, extended: u32) -> HWND {
     unsafe {
-        let class = wide("AiInformerMenu");
+        let class = wide("BurnitmeterMenu");
         RegisterClassExW(&WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(procedure),

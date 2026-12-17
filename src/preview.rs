@@ -47,7 +47,7 @@ pub fn run() -> bool {
         };
         paint_backdrop();
         menu::open(POINT { x: work.right - 900, y: work.bottom - 500 }, menu::Place::BelowRight);
-        let window = find("AiInformerMenu");
+        let window = find("BurnitmeterMenu");
         pump(200);
         shot(&folder.join("menu"), &[window]);
         menu::preview(3);
@@ -57,14 +57,14 @@ pub fn run() -> bool {
             menu::preview(index);
             pump(300);
             let mut windows = Vec::new();
-            each_window("AiInformerMenu", &mut windows);
+            each_window("BurnitmeterMenu", &mut windows);
             shot(&folder.join(name), &windows);
         }
         menu::close();
         paint_backdrop();
         hint::show(POINT { x: work.right - 500, y: work.bottom - 60 });
         pump(200);
-        shot(&folder.join("hint"), &[find("AiInformerHint")]);
+        shot(&folder.join("hint"), &[find("BurnitmeterHint")]);
         DestroyWindow(tray::window());
     }
     true
