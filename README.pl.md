@@ -102,6 +102,11 @@ cargo build --release
 Interfejs to czyste Win32 przez `windows-sys`, bez biblioteki UI. W `src\webview.rs` jest kilka wywołań WebView2, których
 używa aplikacja. Potrzebny WebView2 Runtime jest częścią Windows 11.
 
+## Współpraca
+
+Błędy i pomysły zgłaszaj w [Issues](https://github.com/danielmaciejpytel/ai-informer/issues). Pull requesty są mile widziane; GitHub
+uruchamia dla każdego testy i budowanie wydania. Nigdy nie dołączaj folderu `data`, bo zawiera Twoje logowanie Claude.
+
 ## Licencja i autorzy bibliotek
 
 AI Informer jest dostępny na [licencji MIT](LICENSE). Licencje zawartych bibliotek są w

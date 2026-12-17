@@ -103,6 +103,11 @@ data and saves the pictures (`src\preview.rs`).
 The interface is plain Win32 through `windows-sys`, without a UI library. `src\webview.rs` holds the few WebView2 calls
 the app makes. The WebView2 Runtime it needs is part of Windows 11.
 
+## Contributing
+
+Report bugs and ideas in [Issues](https://github.com/danielmaciejpytel/ai-informer/issues). Pull requests are welcome; GitHub runs
+the tests and the release build for each one. Never attach the `data` folder, because it holds your Claude sign-in.
+
 ## License and credits
 
 AI Informer is available under the [MIT License](LICENSE). Licenses of the libraries it contains
