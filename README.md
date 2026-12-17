@@ -1,0 +1,108 @@
+<p align="center">
+  <img src="docs/media/icon.png" alt="AI Informer tray icon: an orange Claude bar and a green Codex bar" width="128">
+</p>
+
+<h1 align="center">AI Informer</h1>
+
+<p align="center"><b>Claude and Codex limits, next to the clock.</b><br>
+A small Windows tray app that shows how much of your Claude and Codex plans is left.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-11-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Windows 11">
+  <img src="https://img.shields.io/badge/Rust-Win32-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="Rust, Win32">
+  <img src="https://img.shields.io/badge/version-1.0.0-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/license-MIT-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="License MIT">
+</p>
+
+<p align="center">
+  <a href="README.pl.md">Polski</a> · <b>English</b> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#resource-use">Resource use</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#for-developers">For developers</a>
+</p>
+
+<p align="center">
+  <img src="docs/media/menu.png" alt="Tray menu with the Codex submenu open: 5-hour limit, 7-day limit and the time of the reading" width="568">
+</p>
+
+<p align="center">
+  <img src="docs/media/hint.png" alt="Hint above the icon: Claude Code 55% free, Codex 0% free" width="321">
+</p>
+
+The pictures show the real interface with sample data. The interface is in Polish.
+
+## Quick start
+
+There is no ready-made package yet, so the program is built from source. You need [Rust](https://rustup.rs) for
+`x86_64-pc-windows-msvc`, the Visual Studio C++ tools and the Windows SDK.
+
+```powershell
+git clone https://github.com/danielmaciejpytel/ai-informer.git
+cd ai-informer
+cargo build --release
+```
+
+1. Copy `target\release\ai_informer.exe` to a folder of its own and start it there.
+2. Click the tray icon and choose **Połącz konto Claude** (connect the Claude account).
+3. Sign in, then close the window. Readings continue in the background.
+
+Codex needs no setup: the app uses the installed Codex and its sign-in.
+
+## Features
+
+- **Icon with two bars** — Claude on the left (7-day limit), Codex on the right (its lowest remaining limit). Gray means there is no current data.
+- **Menu and hint** — the remaining percentage of each limit, its reset time, and the time and source of the reading.
+- **Live readings** — Claude every 15 seconds, Codex every minute.
+- **Fallback data** — the Claude Code status line, the Claude Desktop history and Codex session files.
+- **Pause when nobody is looking** — readings stop while the session is locked or the display is off, and resume at once.
+
+| Argument | Effect |
+|---|---|
+| `--connect-claude` | starts with the sign-in window open |
+| `--claude-status` | Claude Code status line command: stores the limits passed on standard input, prints nothing |
+| `--check` | one reading without the account page, saved to `data\check.json` |
+
+`AI_LIMITS_CODEX` can point to another `codex.exe`, and `CODEX_HOME` to another Codex folder.
+
+## Resource use
+
+AI Informer is a Rust rewrite of an earlier C# / WinForms app with the same look. Both were signed in to the same
+account and read it every 15 seconds. Whole process trees, one computer:
+
+| | C# version | AI Informer |
+|---|---|---|
+| Private memory | 472 MB | 94 MB |
+| Processes | 7 | 5 |
+| CPU time in 10 minutes | 1.59 s | 0.73 s |
+
+Most of the difference comes from the hidden browser view. It stays on a tiny text page of claude.ai instead of keeping
+the whole web app loaded. CPU time does not include the short Codex runs, about one per minute in both apps.
+
+## Privacy
+
+- You sign in on the claude.ai page itself, in a WebView2 window. The app does not read your password or sign-in cookie. Inside the page it only looks up which organization is active.
+- The app has no server and no telemetry. It talks to claude.ai and to your local Codex.
+- Everything it writes stays in the `data` folder next to the program. `data\web_profile` holds your Claude sign-in, so do not share it.
+
+The Claude reading uses the same internal address as the claude.ai usage page. It is not a public API and may change.
+
+## For developers
+
+```powershell
+cargo test
+cargo build --release --features preview
+```
+
+The `preview` build draws the interface with sample data and saves the pictures (`src\preview.rs`).
+
+The interface is plain Win32 through `windows-sys`, without a UI library. `src\webview.rs` holds the few WebView2 calls
+the app makes. The WebView2 Runtime it needs is part of Windows 11.
+
+## License and credits
+
+AI Informer is available under the [MIT License](LICENSE). It uses `windows-sys` and `serde_json` (MIT / Apache-2.0) and the
+Microsoft WebView2 loader ([license](vendor/webview2/LICENSE.txt)).
+
+This is an independent project, not affiliated with Anthropic or OpenAI.

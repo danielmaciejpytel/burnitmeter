@@ -1,0 +1,54 @@
+[package]
+name = "ai-informer"
+version = "1.0.0"
+edition = "2021"
+description = "Windows tray app that shows the remaining Claude and Codex limits"
+license = "MIT"
+repository = "https://github.com/danielmaciejpytel/ai-informer"
+publish = false
+build = "build.rs"
+
+[[bin]]
+name = "ai_informer"
+path = "src/main.rs"
+
+[features]
+# Development build: draws the interface with sample data and saves pictures (src/preview.rs).
+preview = []
+
+[dependencies]
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[dependencies.windows-sys]
+version = "0.61"
+features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_JobObjects",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
