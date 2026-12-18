@@ -10,7 +10,7 @@ Mała aplikacja zasobnika Windows, która pokazuje, ile zostało z planów Claud
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-11-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Windows 11">
   <img src="https://img.shields.io/badge/Rust-Win32-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="Rust, Win32">
-  <img src="https://img.shields.io/badge/wersja-1.1.0-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Wersja 1.1.0">
+  <img src="https://img.shields.io/badge/wersja-2.0.0-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Wersja 2.0.0">
   <img src="https://img.shields.io/badge/licencja-MIT-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="Licencja MIT">
 </p>
 
@@ -35,7 +35,7 @@ Obrazy pokazują prawdziwy interfejs z przykładowymi danymi. Interfejs jest po 
 
 ## Szybki start
 
-1. Pobierz `burnitmeter-1.1.0-windows-x64.zip` z [Releases](https://github.com/danielmaciejpytel/burnitmeter/releases/latest).
+1. Pobierz `burnitmeter-2.0.0-windows-x64.zip` z [Releases](https://github.com/danielmaciejpytel/burnitmeter/releases/latest).
 2. Rozpakuj cały folder `Burnitmeter` w stałe miejsce, bo program trzyma dane obok siebie.
 3. Uruchom `Burnitmeter.exe`.
 4. Kliknij ikonę w zasobniku i wybierz **Połącz konto Claude**.

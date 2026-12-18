@@ -10,7 +10,7 @@ A small Windows tray app that shows how much of your Claude and Codex plans is l
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-11-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Windows 11">
   <img src="https://img.shields.io/badge/Rust-Win32-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="Rust, Win32">
-  <img src="https://img.shields.io/badge/version-1.1.0-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Version 1.1.0">
+  <img src="https://img.shields.io/badge/version-2.0.0-FFA573?style=for-the-badge&labelColor=2B2B2B" alt="Version 2.0.0">
   <img src="https://img.shields.io/badge/license-MIT-5DDDBB?style=for-the-badge&labelColor=2B2B2B" alt="License MIT">
 </p>
 
@@ -35,7 +35,7 @@ The pictures show the real interface with sample data. The interface is in Polis
 
 ## Quick start
 
-1. Download `burnitmeter-1.1.0-windows-x64.zip` from [Releases](https://github.com/danielmaciejpytel/burnitmeter/releases/latest).
+1. Download `burnitmeter-2.0.0-windows-x64.zip` from [Releases](https://github.com/danielmaciejpytel/burnitmeter/releases/latest).
 2. Unpack the whole `Burnitmeter` folder to a permanent place, because the program keeps its data next to itself.
 3. Start `Burnitmeter.exe`.
 4. Click the tray icon and choose **Połącz konto Claude** (connect the Claude account).
