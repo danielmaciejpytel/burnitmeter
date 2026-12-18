@@ -2,6 +2,7 @@
 #![windows_subsystem = "windows"]
 
 mod claude_files;
+mod claude_source;
 mod claude_web;
 mod codex;
 mod hint;
@@ -11,8 +12,10 @@ mod paint;
 mod paths;
 #[cfg(feature = "preview")]
 mod preview;
+mod schedule;
 mod time;
 mod tray;
+mod watch;
 mod webview;
 
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
@@ -52,5 +55,5 @@ fn main() {
         }
         CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32);
     }
-    tray::start(has("--connect-claude"));
+    tray::start(has("--connect-claude"), has("--live"));
 }

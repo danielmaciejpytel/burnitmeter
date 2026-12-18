@@ -2,10 +2,16 @@
 //!
 //! Two kinds of browser session share one profile:
 //! * sign-in: a visible window with the full usage page, only while it is open;
-//! * reader: a hidden view on a tiny text page of the same site. It runs the same
-//!   request every 15 seconds without keeping the whole web application loaded.
+//! * reader: a hidden view on a tiny text page of the same site that runs one request.
+//!
+//! Smart Adaptive (standard): the reader starts only for a reading and closes right
+//! after it, so no browser runs between readings; `schedule` decides when the next one
+//! is due. `--live` keeps the reader open and reads every 15 seconds, like version 1.1.
 
+use crate::claude_files;
+use crate::claude_source::{self, Origin, Reading};
 use crate::limits::{Limit, Snapshot, WEEKLY};
+use crate::schedule::{self, Outcome, Plan};
 use crate::tray::{self, timer};
 use crate::webview::{self, Controller, Environment, Event, View};
 use crate::{paths, time, wide};
@@ -29,8 +35,13 @@ const READER_ARGUMENTS: &str = "--disable-gpu --disable-software-rasterizer --in
     --disable-extensions --disable-component-update --disable-background-networking \
     --disk-cache-size=1048576 --media-cache-size=1048576";
 
+/// Interval of the open reader (`--live`) and of the sign-in window.
 const INTERVAL_MS: u32 = 15_000;
 const RESTART_MS: u32 = 500;
+/// A reading that takes longer than this ends the browser session.
+const TIMEOUT_MS: u32 = 60_000;
+/// Opening the menu reads again when the last attempt is at least this old.
+const MENU_READ_MS: i64 = 60_000;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -52,21 +63,30 @@ struct State {
     /// The reader uses the full page until the site accepts the request again.
     full_page: bool,
     paused: bool,
-    latest: Option<Snapshot>,
+    /// Keep the reader open between readings (`--live`).
+    live: bool,
+    /// The one-off reading is over; the browser closes outside its own callback.
+    finished: bool,
+    plan: Option<Plan>,
+    latest: Option<Reading>,
     status: &'static str,
 }
 
 thread_local!(static STATE: RefCell<State> = const { RefCell::new(State {
     mode: Mode::Off, session: 0, environment: None, controller: None, view: None,
     window: std::ptr::null_mut(), pending: String::new(), starts: 0, full_page: false, paused: false,
-    latest: None, status: "Połącz konto Claude w menu Burnitmeter.",
+    live: false, finished: false, plan: None, latest: None, status: "Połącz konto Claude w menu Burnitmeter.",
 }) });
 
 fn with<R>(action: impl FnOnce(&mut State) -> R) -> R {
     STATE.with_borrow_mut(action)
 }
 
-pub fn latest() -> Option<Snapshot> {
+fn plan<R>(action: impl FnOnce(&mut Plan) -> R) -> R {
+    with(|state| action(state.plan.get_or_insert_with(Plan::default)))
+}
+
+pub fn latest() -> Option<Reading> {
     with(|state| state.latest.clone())
 }
 
@@ -74,16 +94,70 @@ pub fn status() -> &'static str {
     with(|state| state.status)
 }
 
+pub fn set_live(live: bool) {
+    with(|state| state.live = live);
+}
+
 fn profile() -> String {
     paths::data().join("web_profile").to_string_lossy().into_owned()
+}
+
+fn connected() -> bool {
+    std::fs::exists(profile()).unwrap_or(false)
+}
+
+/// Neither paused nor busy with a browser, and an account was connected before.
+fn idle() -> bool {
+    with(|state| state.mode == Mode::Off && !state.paused) && connected()
+}
+
+fn on_demand() -> bool {
+    with(|state| state.mode == Mode::Reader && !state.live)
 }
 
 // ----------------------------------------------------------------- life cycle
 
 /// Starts reading when an account was connected before.
 pub fn start() {
-    if with(|state| state.mode == Mode::Off && !state.paused) && std::fs::exists(profile()).unwrap_or(false) {
+    if !idle() {
+        return;
+    }
+    if with(|state| state.live) {
         open(Mode::Reader);
+    } else {
+        schedule();
+    }
+}
+
+/// Plans the next reading while no browser runs, or starts it when it is due.
+pub fn schedule() {
+    if !idle() || with(|state| state.live) {
+        return;
+    }
+    let now = time::now();
+    let local = claude_files::readings();
+    let delay = with(|state| {
+        let newest = claude_source::newest_local(state.latest.as_ref(), &local);
+        let reset = state.latest.as_ref().and_then(|reading| weekly_reset(&reading.snapshot)).map(|seconds| seconds * 1000);
+        state.plan.get_or_insert_with(Plan::default).delay(now, newest, reset)
+    });
+    if delay == 0 {
+        read_now();
+    } else {
+        timer::start(timer::CLAUDE, delay.clamp(1, i64::from(u32::MAX)) as u32);
+    }
+}
+
+fn weekly_reset(snapshot: &Snapshot) -> Option<i64> {
+    snapshot.limits.iter().find(|limit| limit.name == WEEKLY).and_then(|limit| limit.reset)
+}
+
+/// Starts the hidden reader for one reading.
+fn read_now() {
+    plan(|plan| plan.attempt(time::now()));
+    open(Mode::Reader);
+    if on_demand() {
+        timer::start(timer::CLAUDE_TIMEOUT, TIMEOUT_MS);
     }
 }
 
@@ -97,13 +171,33 @@ pub fn connect() {
     show_window();
 }
 
-/// Stops the hidden reader while nobody can see the icon.
+/// Stops reading while nobody can see the icon; reads at once after the user returns.
 pub fn pause(paused: bool) {
-    with(|state| state.paused = paused);
+    let mode = with(|state| {
+        state.paused = paused;
+        state.mode
+    });
     if !paused {
+        plan(Plan::wake);
         start();
-    } else if with(|state| state.mode) == Mode::Reader {
+    } else if mode == Mode::Reader {
         close();
+    } else if mode == Mode::Off {
+        timer::stop(timer::CLAUDE);
+    }
+}
+
+/// Claude is being used on this computer: readings become more frequent.
+pub fn activity() {
+    plan(|plan| plan.activity(time::now()));
+    schedule();
+}
+
+/// The user opened the menu: a reading that is not recent enough is repeated.
+pub fn menu_opened() {
+    let old = with(|state| state.plan.as_ref().is_none_or(|plan| plan.since_attempt(time::now()) >= MENU_READ_MS));
+    if old && idle() && !with(|state| state.live) {
+        read_now();
     }
 }
 
@@ -113,12 +207,14 @@ fn open(mode: Mode) {
         state.mode = mode;
         state.starts = 0;
         state.full_page = false;
+        state.finished = false;
     });
     launch();
 }
 
 pub fn close() {
     timer::stop(timer::CLAUDE);
+    timer::stop(timer::CLAUDE_TIMEOUT);
     let (controller, view, environment) = with(|state| {
         state.mode = Mode::Off;
         state.session += 1;
@@ -129,6 +225,18 @@ pub fn close() {
         controller.close();
     }
     drop((view, environment));
+}
+
+/// Ends a one-off reading: the browser closes and the next reading is planned.
+fn finish() {
+    close();
+    schedule();
+}
+
+/// `finish` from inside a browser callback: runs on the next timer tick.
+fn finish_later() {
+    with(|state| state.finished = true);
+    timer::start(timer::CLAUDE, 1);
 }
 
 fn launch() {
@@ -164,20 +272,43 @@ fn failed() {
         state.starts = 0;
         state.status = "Nie udało się uruchomić logowania Claude.";
     });
-    timer::start(timer::CLAUDE, 60_000);
+    if on_demand() {
+        plan(|plan| plan.failure(Outcome::Error, time::now()));
+        finish_later();
+    } else {
+        timer::start(timer::CLAUDE, 60_000);
+    }
     tray::changed();
 }
 
-/// Timer of this module: starts the browser again or requests a new reading.
+/// Timer of this module: plans or starts a reading, asks the page again, or starts the
+/// browser again.
 pub fn tick() {
+    if with(|state| std::mem::take(&mut state.finished)) && on_demand() {
+        return finish();
+    }
     let (mode, ready) = with(|state| (state.mode, state.view.is_some()));
     match (mode, ready) {
-        (Mode::Off, _) => timer::stop(timer::CLAUDE),
+        (Mode::Off, _) => {
+            timer::stop(timer::CLAUDE);
+            schedule();
+        }
         (_, true) => refresh(),
         (_, false) => {
             timer::stop(timer::CLAUDE);
             launch();
         }
+    }
+}
+
+/// The one-off reading took too long.
+pub fn timeout() {
+    timer::stop(timer::CLAUDE_TIMEOUT);
+    if on_demand() {
+        with(|state| state.status = "Claude chwilowo nie udostępnia limitu.");
+        plan(|plan| plan.failure(Outcome::Error, time::now()));
+        finish();
+        tray::changed();
     }
 }
 
@@ -207,6 +338,13 @@ fn receive(session: u32, event: Event) {
         Event::ProcessFailed { kind } => {
             // Browser ended, page ended, page not responding.
             if matches!(kind, 0..=2) {
+                if on_demand() {
+                    with(|state| state.status = "Claude chwilowo nie udostępnia limitu.");
+                    plan(|plan| plan.failure(Outcome::Error, time::now()));
+                    finish_later();
+                    tray::changed();
+                    return;
+                }
                 let mode = with(|state| state.mode);
                 close();
                 with(|state| state.mode = mode);
@@ -245,9 +383,14 @@ fn is_claude(address: &str) -> bool {
     })
 }
 
-/// Asks the page for the current limit and schedules the next request.
+/// Asks the page for the current limit. Without a browser this starts a reading.
 pub fn refresh() {
-    let Some(view) = with(|state| state.view.clone()) else { return };
+    let Some(view) = with(|state| state.view.clone()) else {
+        if idle() {
+            read_now();
+        }
+        return;
+    };
     timer::start(timer::CLAUDE, INTERVAL_MS);
     if !is_claude(&view.source()) {
         return;
@@ -270,11 +413,14 @@ fn message(source: &str, json: &str) {
     with(|state| state.pending.clear());
     let Some(status) = message.get("status").and_then(Value::as_i64) else { return };
     let reading = (status == 200).then(|| reading(&message, time::now())).flatten();
-    let next = if let Some(snapshot) = reading {
+    let mut switched = false;
+    let next = if let Some(reading) = reading {
+        let value = reading.snapshot.limits.first().map(|limit| limit.used);
         with(|state| {
-            state.latest = Some(snapshot);
+            state.latest = Some(reading);
             state.status = "Odczyt z konta Claude";
         });
+        plan(|plan| plan.success(value));
         leave_full_page();
         INTERVAL_MS
     } else {
@@ -285,37 +431,55 @@ fn message(source: &str, json: &str) {
                 _ => "Claude chwilowo nie udostępnia limitu.",
             }
         });
+        let outcome = match status {
+            401 | 403 | 409 => Outcome::SignIn,
+            429 => Outcome::Busy { retry_ms: schedule::retry_after(message.get("retry").and_then(Value::as_str)) },
+            _ => Outcome::Error,
+        };
+        plan(|plan| plan.failure(outcome, time::now()));
         if message.get("challenge").and_then(Value::as_bool) == Some(true) {
-            use_full_page();
+            switched = use_full_page();
         }
         if status == 429 { 120_000 } else { 45_000 }
     };
-    timer::start(timer::CLAUDE, next);
+    if on_demand() && !switched {
+        finish_later();
+    } else {
+        timer::start(timer::CLAUDE, next);
+    }
     tray::changed();
 }
 
-fn reading(message: &Value, now: i64) -> Option<Snapshot> {
+fn reading(message: &Value, now: i64) -> Option<Reading> {
     let used = message.get("used")?.as_f64().filter(|used| used.is_finite())?;
     let reset = message.get("reset").and_then(Value::as_str).and_then(time::parse_iso).map(|ms| ms.div_euclid(1000));
     let limits = vec![Limit { name: WEEKLY.to_owned(), used: used.clamp(0.0, 100.0), reset }];
-    Some(Snapshot { time: now, limits, cached: false, claude_desktop: false })
+    let org = message
+        .get("org")
+        .and_then(Value::as_str)
+        .filter(|org| org.len() == 36 && org.chars().all(|c| c.is_ascii_hexdigit() || c == '-'))
+        .map(str::to_ascii_lowercase);
+    Some(Reading { snapshot: Snapshot { time: now, limits, cached: false, claude_desktop: false }, org, origin: Origin::Web })
 }
 
 /// The site sometimes wants to check the browser on a regular page first. The reader
 /// then opens the usage page, exactly like the sign-in window, until a reading succeeds.
-fn use_full_page() {
+/// Returns true when the reader switched to it.
+fn use_full_page() -> bool {
     let view = with(|state| {
         let switch = state.mode == Mode::Reader && !std::mem::replace(&mut state.full_page, true);
         state.view.clone().filter(|_| switch)
     });
+    let switched = view.is_some();
     if let Some(view) = view {
         view.navigate(USAGE_PAGE);
     }
+    switched
 }
 
 fn leave_full_page() {
     let view = with(|state| {
-        let switch = state.mode == Mode::Reader && std::mem::take(&mut state.full_page);
+        let switch = state.mode == Mode::Reader && state.live && std::mem::take(&mut state.full_page);
         state.view.clone().filter(|_| switch)
     });
     if let Some(view) = view {
@@ -327,7 +491,10 @@ const SCRIPT: &str = r#"
 (() => {
   const request = '__REQUEST__';
   const send = (status, values = {}) => window.chrome.webview.postMessage({request, status, ...values});
-  const refuse = response => send(response.status, {challenge: response.headers.get('cf-mitigated') === 'challenge'});
+  const refuse = response => send(response.status, {
+    challenge: response.headers.get('cf-mitigated') === 'challenge',
+    retry: response.headers.get('retry-after'),
+  });
   const options = {credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(10000)};
   (async () => {
     const accountResponse = await fetch('/api/organizations', options);
@@ -342,7 +509,7 @@ const SCRIPT: &str = r#"
     const data = await response.json();
     const weekly = data.seven_day;
     const row = Array.isArray(data.limits) ? data.limits.find(limit => limit.kind === 'weekly_all') : null;
-    send(200, {used: row?.percent ?? weekly?.utilization ?? null, reset: row?.resets_at ?? weekly?.resets_at ?? null});
+    send(200, {used: row?.percent ?? weekly?.utilization ?? null, reset: row?.resets_at ?? weekly?.resets_at ?? null, org: selected.uuid});
   })().catch(() => send(503));
 })();
 "#;
@@ -420,7 +587,11 @@ unsafe extern "system" fn window_procedure(window: HWND, message: u32, first: WP
             close();
             with(|state| state.window = std::ptr::null_mut());
             DestroyWindow(window);
-            start();
+            if with(|state| state.live) {
+                start();
+            } else if idle() {
+                read_now();
+            }
         }
         _ => return DefWindowProcW(window, message, first, second),
     }
@@ -442,8 +613,12 @@ mod tests {
 
     #[test]
     fn account_reading() {
-        let snapshot = reading(&json!({"used": 45, "reset": "2026-12-19T14:00:00.5+00:00"}), 7).unwrap();
-        assert_eq!(snapshot.limits, [Limit { name: WEEKLY.into(), used: 45.0, reset: Some(1_797_688_800) }]);
+        let org = "ECA4518B-7E73-4D9A-B1A9-AFC9F0B99A45";
+        let found = reading(&json!({"used": 45, "reset": "2026-12-19T14:00:00.5+00:00", "org": org}), 7).unwrap();
+        assert_eq!(found.snapshot.limits, [Limit { name: WEEKLY.into(), used: 45.0, reset: Some(1_797_688_800) }]);
+        assert_eq!(found.org.as_deref(), Some("eca4518b-7e73-4d9a-b1a9-afc9f0b99a45"));
+        assert_eq!(found.origin, Origin::Web);
+        assert_eq!(reading(&json!({"used": 1, "org": "x\"; alert(1)"}), 7).unwrap().org, None);
         assert!(reading(&json!({"used": null, "reset": null}), 7).is_none());
     }
 }

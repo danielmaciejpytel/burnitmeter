@@ -51,13 +51,14 @@ Aby uruchamiał się z Windows, umieść skrót do `Burnitmeter.exe` w folderze,
 
 - **Ikona z dwoma paskami** — po lewej Claude (limit 7 dni), po prawej Codex (najmniejszy wolny limit). Szary oznacza brak aktualnych danych.
 - **Menu i dymek** — wolny procent każdego limitu, czas resetu oraz czas i źródło odczytu.
-- **Odczyt na żywo** — Claude co 15 sekund, Codex co minutę.
+- **Odczyt Smart Adaptive** — Claude co minutę, gdy go używasz lub wartość się zmienia, w innym razie co 5 minut; Codex co minutę. Przeglądarka działa tylko przez 2 sekundy odczytu.
 - **Dane zapasowe** — pasek stanu Claude Code, historia Claude Desktop i pliki sesji Codexa.
 - **Przerwa, gdy nikt nie patrzy** — odczyty stoją przy zablokowanej sesji lub wyłączonym ekranie, a po powrocie ruszają od razu.
 
 | Argument | Działanie |
 |---|---|
 | `--connect-claude` | start z otwartym oknem logowania |
+| `--live` | trzyma ukrytą przeglądarkę i czyta Claude co 15 sekund (więcej pamięci, mniej CPU) |
 | `--claude-status` | polecenie paska stanu Claude Code: zapisuje limity podane na wejściu, nic nie wypisuje |
 | `--check` | jeden odczyt bez strony konta, zapisany do `data\check.json` |
 
@@ -65,17 +66,18 @@ Aby uruchamiał się z Windows, umieść skrót do `Burnitmeter.exe` w folderze,
 
 ## Zużycie zasobów
 
-Burnitmeter to napisana od nowa w Rust wersja wcześniejszej aplikacji C# / WinForms o tym samym wyglądzie. Obie były
-zalogowane na to samo konto i czytały je co 15 sekund. Całe drzewa procesów, jeden komputer:
+Burnitmeter to napisana od nowa w Rust wersja wcześniejszej aplikacji C# / WinForms o tym samym wyglądzie. Całe drzewa
+procesów, jeden komputer, to samo zalogowane konto:
 
-| | Wersja C# | Burnitmeter |
-|---|---|---|
-| Pamięć prywatna | 472 MB | 94 MB |
-| Procesy | 7 | 5 |
-| Czas CPU przez 10 minut | 1,59 s | 0,73 s |
+| | Wersja C# | `--live` (15 s) | Smart Adaptive (standard) |
+|---|---|---|---|
+| Pamięć prywatna, mediana | 472 MB | 90 MB | 6 MB |
+| Procesy między odczytami | 7 | 5 | 1 |
+| Czas CPU przez 10 minut | 1,59 s | 0,4–0,7 s | 2,4–4,4 s |
 
-Największa różnica wynika z ukrytego widoku przeglądarki. Zostaje on na małej stronie tekstowej claude.ai, zamiast trzymać
-załadowaną całą aplikację internetową. Czas CPU nie obejmuje krótkich uruchomień Codexa, około jednego na minutę w obu aplikacjach.
+Smart Adaptive uruchamia przeglądarkę tylko na odczyt i zamyka ją po około 2 sekundach, więc pamięć zostaje niska;
+każde uruchomienie kosztuje około 0,7 s CPU. `--live` trzyma jeden ukryty widok na małej stronie tekstowej claude.ai.
+Czas CPU nie obejmuje krótkich uruchomień Codexa, około jednego na minutę w każdej wersji.
 
 ## Prywatność
 

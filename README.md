@@ -51,13 +51,14 @@ To start it with Windows, put a shortcut to `Burnitmeter.exe` in the folder that
 
 - **Icon with two bars** — Claude on the left (7-day limit), Codex on the right (its lowest remaining limit). Gray means there is no current data.
 - **Menu and hint** — the remaining percentage of each limit, its reset time, and the time and source of the reading.
-- **Live readings** — Claude every 15 seconds, Codex every minute.
+- **Smart Adaptive readings** — Claude every minute while you use it or the value moves, every 5 minutes otherwise; Codex every minute. The browser runs only for the 2 seconds of a reading.
 - **Fallback data** — the Claude Code status line, the Claude Desktop history and Codex session files.
 - **Pause when nobody is looking** — readings stop while the session is locked or the display is off, and resume at once.
 
 | Argument | Effect |
 |---|---|
 | `--connect-claude` | starts with the sign-in window open |
+| `--live` | keeps the hidden browser open and reads Claude every 15 seconds (more memory, less CPU) |
 | `--claude-status` | Claude Code status line command: stores the limits passed on standard input, prints nothing |
 | `--check` | one reading without the account page, saved to `data\check.json` |
 
@@ -65,17 +66,18 @@ To start it with Windows, put a shortcut to `Burnitmeter.exe` in the folder that
 
 ## Resource use
 
-Burnitmeter is a Rust rewrite of an earlier C# / WinForms app with the same look. Both were signed in to the same
-account and read it every 15 seconds. Whole process trees, one computer:
+Burnitmeter is a Rust rewrite of an earlier C# / WinForms app with the same look. Whole process trees, one computer,
+signed in to the same account:
 
-| | C# version | Burnitmeter |
-|---|---|---|
-| Private memory | 472 MB | 94 MB |
-| Processes | 7 | 5 |
-| CPU time in 10 minutes | 1.59 s | 0.73 s |
+| | C# version | `--live` (15 s) | Smart Adaptive (standard) |
+|---|---|---|---|
+| Private memory, median | 472 MB | 90 MB | 6 MB |
+| Processes between readings | 7 | 5 | 1 |
+| CPU time in 10 minutes | 1.59 s | 0.4–0.7 s | 2.4–4.4 s |
 
-Most of the difference comes from the hidden browser view. It stays on a tiny text page of claude.ai instead of keeping
-the whole web app loaded. CPU time does not include the short Codex runs, about one per minute in both apps.
+Smart Adaptive starts the browser only for a reading and closes it about 2 seconds later, so memory stays low; each
+start costs about 0.7 s of CPU. `--live` keeps one hidden view on a tiny text page of claude.ai. CPU time does not
+include the short Codex runs, about one per minute in every version.
 
 ## Privacy
 

@@ -1,11 +1,13 @@
 //! Tray icon, refresh schedule and the hidden main window.
 
 use crate::claude_files;
+use crate::claude_source;
 use crate::claude_web;
 use crate::codex;
 use crate::hint;
 use crate::limits::{self, Snapshot, WEEKLY};
 use crate::menu::{self, Account, Command, Place};
+use crate::watch::{self, Signal};
 use crate::{paint, paths, time, wide};
 use serde_json::json;
 use std::cell::{Cell, RefCell};
@@ -19,6 +21,7 @@ use windows_sys::Win32::System::RemoteDesktop::{
     WTSRegisterSessionNotification, WTSUnRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
 };
 use windows_sys::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
+use windows_sys::Win32::System::Threading::INFINITE;
 use windows_sys::Win32::UI::Shell::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -33,6 +36,8 @@ pub mod timer {
     pub const CODEX: usize = 2;
     pub const CODEX_TIMEOUT: usize = 3;
     pub const HINT: usize = 4;
+    pub const CLAUDE_TIMEOUT: usize = 5;
+    pub const WATCH: usize = 6;
 
     /// Starts or restarts a timer. Long waits may be joined with other wake-ups of the system.
     pub fn start(id: usize, ms: u32) {
@@ -87,7 +92,7 @@ pub fn pointer() -> POINT {
 
 /// A new reading or status arrived: updates the icon, hint, menu and status file.
 pub fn changed() {
-    let mut claude = claude_web::latest().or_else(claude_files::read);
+    let mut claude = claude_source::choose(claude_web::latest().as_ref(), &claude_files::readings());
     if let Some(snapshot) = &mut claude {
         snapshot.limits.retain(|limit| limit.name == WEEKLY);
     }
@@ -284,7 +289,19 @@ fn notify(action: NOTIFY_ICON_MESSAGE) {
     }
 }
 
-pub fn start(connect: bool) {
+/// A watched folder changed. The notification stays quiet for 30 seconds.
+fn watched(signal: Signal) {
+    match signal {
+        Signal::Activity => claude_web::activity(),
+        Signal::Desktop => {
+            changed();
+            claude_web::schedule();
+        }
+    }
+    timer::start(timer::WATCH, 30_000);
+}
+
+pub fn start(connect: bool, live: bool) {
     unsafe {
         let class = wide("BurnitmeterApp");
         RegisterClassExW(&WNDCLASSEXW {
@@ -306,14 +323,32 @@ pub fn start(connect: bool) {
         }
         WTSRegisterSessionNotification(window(), NOTIFY_FOR_THIS_SESSION);
         let display = RegisterPowerSettingNotification(window(), &GUID_CONSOLE_DISPLAY_STATE, DEVICE_NOTIFY_WINDOW_HANDLE);
+        claude_web::set_live(live);
+        watch::start();
         if connect { claude_web::connect() } else { claude_web::start() }
         refresh_codex();
 
+        // Window messages and folder notifications, nothing in between.
         let mut message: MSG = std::mem::zeroed();
-        while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {
-            TranslateMessage(&message);
-            DispatchMessageW(&message);
+        'run: loop {
+            let handles = watch::handles();
+            let result = MsgWaitForMultipleObjectsEx(
+                handles.len() as u32, handles.as_ptr(), INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE,
+            );
+            if (result as usize) < handles.len() {
+                if let Some(signal) = watch::fired(result as usize) {
+                    watched(signal);
+                }
+            }
+            while PeekMessageW(&mut message, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                if message.message == WM_QUIT {
+                    break 'run;
+                }
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
         }
+        watch::stop();
         UnregisterPowerSettingNotification(display);
     }
 }
@@ -324,6 +359,7 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, first: WPARAM, s
             WM_MOUSEMOVE => hint::hover(),
             WM_LBUTTONUP | WM_RBUTTONUP => {
                 hint::hide();
+                claude_web::menu_opened();
                 let place = if second as u32 == WM_LBUTTONUP { Place::BelowRight } else { Place::AboveLeft };
                 menu::open(pointer(), place);
             }
@@ -338,6 +374,11 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, first: WPARAM, s
                 codex::cancel();
             }
             timer::HINT => hint::tick(),
+            timer::CLAUDE_TIMEOUT => claude_web::timeout(),
+            timer::WATCH => {
+                timer::stop(timer::WATCH);
+                watch::rearm();
+            }
             _ => {}
         },
         WM_WTSSESSION_CHANGE => match first as u32 {
